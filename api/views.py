@@ -3,7 +3,7 @@ from django.http import HttpRequest, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
 
-from .search_logic import ejecutar_busqueda, obtener_nodos_disponibles
+from .search_logic import ejecutar_todas_las_busquedas, obtener_nodos_disponibles
 
 
 def index(request: HttpRequest):
@@ -18,17 +18,14 @@ def search_api(request: HttpRequest):
         data = json.loads(request.body.decode('utf-8'))
     except json.JSONDecodeError:
         return JsonResponse({'error': 'JSON inválido.'}, status=400)
-    algoritmo = data.get('algorithm')
     inicio = data.get('start')
     objetivo = data.get('goal')
-    if not algoritmo or not inicio or not objetivo:
-        return JsonResponse({'error': 'Faltan los campos algorithm, start o goal.'}, status=400)
-    resultado = ejecutar_busqueda(algoritmo, inicio, objetivo)
-    if 'error' in resultado:
-        return JsonResponse(resultado, status=400)
-    return JsonResponse(resultado)
+    if not inicio or not objetivo:
+        return JsonResponse({'error': 'Faltan los campos start o goal.'}, status=400)
+    resultados = ejecutar_todas_las_busquedas(inicio, objetivo)
+    return JsonResponse({'results': resultados})
 
 
 def metadata_api(request: HttpRequest):
     datos = obtener_nodos_disponibles()
-    return JsonResponse(datos)
+    return JsonResponse({'nodes': datos})

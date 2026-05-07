@@ -119,56 +119,24 @@ def DFS_prof_iter(conexiones, estado_inicial, solucion, max_limite=100):
     return None
 
 
-def obtener_datos_algoritmo(algoritmo):
-    if algoritmo == 'ucs':
-        conexiones = {
-            'JiloYork': {'CDMX': 125, 'QRO': 513},
-            'Morelos': {'QRO': 524},
-            'CDMX': {'JiloYork': 125, 'QRO': 423, 'Hidalgo': 491},
-            'Hidalgo': {'CDMX': 491, 'QRO': 356, 'Mexicali': 309, 'Monterrey': 346},
-            'QRO': {'San Luis Potosi': 203, 'Morelos': 514, 'JiloYork': 513, 'CDMX': 423, 'Monterrey': 603,
-                    'Sonora': 437, 'Hidalgo': 356, 'Mexicali': 313, 'Aguascalientes': 599},
-            'San Luis Potosi': {'Aguascalientes': 390, 'QRO': 203},
-            'Aguascalientes': {'San Luis Potosi': 390, 'QRO': 599},
-            'Sonora': {'QRO': 437, 'Mexicali': 394},
-            'Mexicali': {'Monterrey': 296, 'Hidalgo': 309, 'QRO': 313, 'Sonora': 394},
-            'Monterrey': {'Mexicali': 296, 'Hidalgo': 346, 'QRO': 603}
-        }
-        return conexiones
-    if algoritmo == 'bfs':
-        conexiones = {
-            'JiloYork': {'Celaya', 'CDMX', 'Querétaro'},
-            'Sonora': {'Zacatecas', 'Sinaloa'},
-            'Guanajuato': {'AguasCalientes'},
-            'Oaxaca': {'Querétaro'},
-            'Sinaloa': {'Celaya', 'Sonora', 'JiloYork'},
-            'Querétaro': {'Monterrey', 'Tamaulipas', 'Zacatecas', 'Sinaloa', 'JiloYork', 'Oaxaca'},
-            'Celaya': {'JiloYork', 'Sinaloa'},
-            'Zacatecas': {'Sonora', 'Monterrey', 'Querétaro'},
-            'Monterrey': {'Zacatecas', 'Sinaloa'},
-            'Tamaulipas': {'Querétaro'},
-            'CDMX': set(),
-            'AguasCalientes': set()
-        }
-        return conexiones
-    if algoritmo == 'dfs':
-        conexiones = {
-            'Jiloyork': {'Celaya', 'CDMX', 'Queretaro'},
-            'Sonora': {'Zacatecas', 'Sinaloa'},
-            'Guanajuato': {'Aguascalientes'},
-            'Oaxaca': {'Queretaro', 'Tamaulipas'},
-            'Sinaloa': {'Celaya', 'Sonora', 'Jiloyork'},
-            'Queretaro': {'Monterrey'},
-            'Celaya': {'Jiloyork', 'Sinaloa'},
-            'Zacatecas': {'Sonora', 'Monterrey', 'Queretaro'},
-            'Monterrey': {'Zacatecas', 'Sinaloa'},
-            'Tamaulipas': {'Queretaro', 'CDMX', 'Aguascalientes', 'Guanajuato'},
-            'CDMX': {'Tamaulipas', 'Zacatecas', 'Sinaloa', 'Jiloyork', 'Oaxaca'},
-            'Aguascalientes': {'Guanajuato', 'Tamaulipas', 'Oaxaca', 'Zacatecas'}
-        }
-        return conexiones
-    return {}
+COMMON_ROUTES = {
+    'JiloYork': {'Celaya': 1, 'CDMX': 1, 'Queretaro': 1, 'Sinaloa': 1},
+    'Celaya': {'JiloYork': 1, 'Sinaloa': 1},
+    'CDMX': {'JiloYork': 1, 'Tamaulipas': 1, 'Sinaloa': 1, 'Oaxaca': 1, 'Zacatecas': 1},
+    'Queretaro': {'JiloYork': 1, 'Monterrey': 1, 'Tamaulipas': 1, 'Zacatecas': 1, 'Sinaloa': 1, 'Oaxaca': 1},
+    'Sonora': {'Zacatecas': 1, 'Sinaloa': 1},
+    'Sinaloa': {'Celaya': 1, 'Sonora': 1, 'JiloYork': 1, 'Monterrey': 1, 'CDMX': 1, 'Queretaro': 1},
+    'Zacatecas': {'Sonora': 1, 'Monterrey': 1, 'Queretaro': 1, 'CDMX': 1, 'AguasCalientes': 1},
+    'Monterrey': {'Zacatecas': 1, 'Sinaloa': 1},
+    'Tamaulipas': {'Queretaro': 1, 'CDMX': 1, 'AguasCalientes': 1, 'Guanajuato': 1, 'Oaxaca': 1},
+    'Oaxaca': {'Queretaro': 1, 'Tamaulipas': 1, 'CDMX': 1, 'AguasCalientes': 1},
+    'AguasCalientes': {'Guanajuato': 1, 'Tamaulipas': 1, 'Oaxaca': 1, 'Zacatecas': 1},
+    'Guanajuato': {'AguasCalientes': 1, 'Tamaulipas': 1},
+}
 
+
+def obtener_datos_algoritmo(algoritmo):
+    return COMMON_ROUTES
 
 def ejecutar_busqueda(algoritmo, inicio, objetivo):
     algoritmo = algoritmo.lower()
@@ -198,8 +166,11 @@ def ejecutar_busqueda(algoritmo, inicio, objetivo):
 
 
 def obtener_nodos_disponibles():
-    return {
-        'ucs': sorted(obtener_datos_algoritmo('ucs').keys()),
-        'bfs': sorted(obtener_datos_algoritmo('bfs').keys()),
-        'dfs': sorted(obtener_datos_algoritmo('dfs').keys()),
-    }
+    return sorted(COMMON_ROUTES.keys())
+
+
+def ejecutar_todas_las_busquedas(inicio, objetivo):
+    resultados = {}
+    for algoritmo in ['ucs', 'bfs', 'dfs']:
+        resultados[algoritmo] = ejecutar_busqueda(algoritmo, inicio, objetivo)
+    return resultados

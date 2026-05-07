@@ -23,31 +23,24 @@
 <body>
     <div class="card">
         <div class="header-bar"></div>
-        <h1>Selecciona el tipo de búsqueda</h1>
-        <p>Elige uno de los tres algoritmos disponibles y ejecuta la búsqueda en su grafo correspondiente.</p>
-        <label for="algorithm">Algoritmo</label>
-        <select id="algorithm">
-            <option value="ucs">Costo uniforme (UCS)</option>
-            <option value="bfs">Amplitud (BFS)</option>
-            <option value="dfs">Profundidad iterativa (DFS)</option>
-        </select>
-        <label for="start">Nodo inicial</label>
+        <h1>Busca rutas desde una ciudad a otra</h1>
+        <p>El resultado mostrará los tres modelos: UCS, BFS y DFS iterativo.</p>
+        <label for="start">Ciudad inicial</label>
         <select id="start"></select>
-        <label for="goal">Nodo objetivo</label>
+        <label for="goal">Ciudad destino</label>
         <select id="goal"></select>
         <button id="runButton">Ejecutar búsqueda</button>
         <div id="output"></div>
     </div>
     <script>
-        const algorithmSelect = document.getElementById('algorithm');
         const startSelect = document.getElementById('start');
         const goalSelect = document.getElementById('goal');
         const output = document.getElementById('output');
         const runButton = document.getElementById('runButton');
-        let metadata = { ucs: [], bfs: [], dfs: [] };
+        let metadata = { nodes: [] };
 
-        function populateNodes(alg) {
-            const nodes = metadata[alg] || [];
+        function populateNodes() {
+            const nodes = metadata.nodes || [];
             startSelect.innerHTML = '';
             goalSelect.innerHTML = '';
             nodes.forEach(value => {
@@ -65,25 +58,37 @@
                 output.innerHTML = `<div class="error"><strong>Error:</strong> ${result.error}</div>`;
                 return;
             }
-            const costLine = result.cost !== undefined ? `<p><strong>Costo total:</strong> ${result.cost}</p>` : '';
-            const pathLine = result.path ? `<p><strong>Camino:</strong> ${result.path.join(' → ')}</p>` : '';
-            output.innerHTML = `<div class="resultado">${pathLine}${costLine}</div>`;
+            const labels = {
+                ucs: 'Costo uniforme (UCS)',
+                bfs: 'Amplitud (BFS)',
+                dfs: 'Profundidad iterativa (DFS)'
+            };
+            let html = '';
+            for (const algoritmo of ['ucs', 'bfs', 'dfs']) {
+                const item = result.results[algoritmo] || { error: 'No hay resultado.' };
+                if (item.error) {
+                    html += `<div class="resultado"><h3>${labels[algoritmo]}</h3><p><strong>Error:</strong> ${item.error}</p></div>`;
+                } else {
+                    const costLine = item.cost !== undefined ? `<p><strong>Costo total:</strong> ${item.cost}</p>` : '';
+                    const pathLine = item.path ? `<p><strong>Camino:</strong> ${item.path.join(' → ')}</p>` : '<p>No hay camino.</p>';
+                    html += `<div class="resultado"><h3>${labels[algoritmo]}</h3>${pathLine}${costLine}</div>`;
+                }
+            }
+            output.innerHTML = html;
         }
 
         async function loadMetadata() {
             try {
                 const response = await fetch('/api/metadata/');
                 metadata = await response.json();
-                populateNodes(algorithmSelect.value);
+                populateNodes();
             } catch (err) {
                 output.innerHTML = `<div class="error">No se pudo cargar la metadata de los algoritmos.</div>`;
             }
         }
 
-        algorithmSelect.addEventListener('change', () => populateNodes(algorithmSelect.value));
         runButton.addEventListener('click', async () => {
             const payload = {
-                algorithm: algorithmSelect.value,
                 start: startSelect.value,
                 goal: goalSelect.value,
             };
