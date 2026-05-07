@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de rutas</title>
+    <style>
+        body { font-family: Inter, Arial, sans-serif; padding: 24px; max-width: 840px; margin: auto; background: #0b1120; color: #e2e8f0; }
+        h1 { color: #f8fafc; margin-bottom: 8px; }
+        p { line-height: 1.7; color: #cbd5e1; }
+        .card { background: #111827; padding: 28px; border-radius: 18px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35); border: 1px solid rgba(148, 163, 184, 0.16); }
+        .header-bar { height: 4px; width: 72px; background: #8b99b8; border-radius: 999px; margin-bottom: 18px; }
+        label { display: block; margin-top: 18px; font-weight: 700; color: #e2e8f0; }
+        select, input { width: 100%; padding: 12px 14px; margin-top: 8px; border: 1px solid #334155; border-radius: 12px; background: #1e293b; color: #f8fafc; }
+        select:focus, input:focus { outline: none; border-color: #64748b; box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.18); }
+        button { margin-top: 24px; padding: 14px 20px; border: none; border-radius: 12px; background: #3b82f6; color: #ffffff; font-weight: 700; cursor: pointer; transition: background .2s ease; }
+        button:hover { background: #2563eb; }
+        .resultado { margin-top: 26px; padding: 18px 20px; background: #1e293b; border-radius: 14px; color: #e2e8f0; border: 1px solid #334155; }
+        .error { color: #fecaca; background: #3f1d1d; border-radius: 12px; padding: 16px; margin-top: 24px; border: 1px solid #7f1d1d; }
+        .note { margin-top: 12px; font-size: 0.95rem; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header-bar"></div>
+        <h1>Selecciona el tipo de búsqueda</h1>
+        <p>Elige uno de los tres algoritmos disponibles y ejecuta la búsqueda en su grafo correspondiente.</p>
+        <label for="algorithm">Algoritmo</label>
+        <select id="algorithm">
+            <option value="ucs">Costo uniforme (UCS)</option>
+            <option value="bfs">Amplitud (BFS)</option>
+            <option value="dfs">Profundidad iterativa (DFS)</option>
+        </select>
+        <label for="start">Nodo inicial</label>
+        <select id="start"></select>
+        <label for="goal">Nodo objetivo</label>
+        <select id="goal"></select>
+        <button id="runButton">Ejecutar búsqueda</button>
+        <div id="output"></div>
+    </div>
+    <script>
+        const algorithmSelect = document.getElementById('algorithm');
+        const startSelect = document.getElementById('start');
+        const goalSelect = document.getElementById('goal');
+        const output = document.getElementById('output');
+        const runButton = document.getElementById('runButton');
+        let metadata = { ucs: [], bfs: [], dfs: [] };
+
+        function populateNodes(alg) {
+            const nodes = metadata[alg] || [];
+            startSelect.innerHTML = '';
+            goalSelect.innerHTML = '';
+            nodes.forEach(value => {
+                const optionStart = document.createElement('option');
+                optionStart.value = value;
+                optionStart.textContent = value;
+                startSelect.appendChild(optionStart);
+                const optionGoal = optionStart.cloneNode(true);
+                goalSelect.appendChild(optionGoal);
+            });
+        }
+
+        function showResult(result) {
+            if (result.error) {
+                output.innerHTML = `<div class="error"><strong>Error:</strong> ${result.error}</div>`;
+                return;
+            }
+            const costLine = result.cost !== undefined ? `<p><strong>Costo total:</strong> ${result.cost}</p>` : '';
+            const pathLine = result.path ? `<p><strong>Camino:</strong> ${result.path.join(' → ')}</p>` : '';
+            output.innerHTML = `<div class="resultado">${pathLine}${costLine}</div>`;
+        }
+
+        async function loadMetadata() {
+            try {
+                const response = await fetch('/api/metadata/');
+                metadata = await response.json();
+                populateNodes(algorithmSelect.value);
+            } catch (err) {
+                output.innerHTML = `<div class="error">No se pudo cargar la metadata de los algoritmos.</div>`;
+            }
+        }
+
+        algorithmSelect.addEventListener('change', () => populateNodes(algorithmSelect.value));
+        runButton.addEventListener('click', async () => {
+            const payload = {
+                algorithm: algorithmSelect.value,
+                start: startSelect.value,
+                goal: goalSelect.value,
+            };
+            output.innerHTML = '<div class="resultado">Ejecutando búsqueda...</div>';
+            try {
+                const response = await fetch('/api/search/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                showResult(data);
+            } catch (error) {
+                output.innerHTML = `<div class="error">Error de red al llamar a la API.</div>`;
+            }
+        });
+
+        loadMetadata();
+    </script>
+</body>
+</html>
